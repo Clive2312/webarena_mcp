@@ -1,2 +1,9 @@
 # Ignore all directories named 'merged' and their contents
 **/merged/
+
+# Python cache files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
