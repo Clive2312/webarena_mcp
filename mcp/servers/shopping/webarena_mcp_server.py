@@ -111,6 +111,7 @@ async def make_request(
             return {"success": True, "status_code": response.status_code}
 
         except httpx.HTTPStatusError as e:
+            print("HTTP error:", e)
             return {
                 "error": True,
                 "status_code": e.response.status_code,
@@ -118,6 +119,7 @@ async def make_request(
                 "url": url
             }
         except Exception as e:
+            print("Request error:", e)
             return {
                 "error": True,
                 "message": str(e),
@@ -141,7 +143,7 @@ async def customer_login(credentials: AuthCredentials) -> Dict[str, Any]:
         {"username": credentials.username, "password": credentials.password}
     )
 
-    if not result.get("error") and isinstance(result, str):
+    if "error" not in result and isinstance(result, str): # FIX
         auth_tokens["customer"] = result
         return {"token": result, "message": "Login successful"}
     return result
@@ -159,7 +161,7 @@ async def admin_login(credentials: AuthCredentials) -> Dict[str, Any]:
         {"username": credentials.username, "password": credentials.password}
     )
 
-    if not result.get("error") and isinstance(result, str):
+    if "error" not in result and isinstance(result, str):
         auth_tokens["admin"] = result
         return {"token": result, "message": "Admin login successful"}
     return result
@@ -172,7 +174,9 @@ async def customer_logout() -> Dict[str, Any]:
     POST /V1/integration/customer/revoke-customer-token
     """
     result = await make_request("POST", "/integration/customer/revoke-customer-token")
-    if not result.get("error"):
+    print("hello")
+    if result != "error":
+    # if not result.get("error"):
         auth_tokens["customer"] = None
     return result
 
@@ -249,7 +253,7 @@ async def get_products(
         if sort_direction:
             params += f"&searchCriteria[sortOrders][0][direction]={sort_direction}"
 
-    return await make_request("GET", f"/products{params}")
+    return await make_request("GET", f"/products{params}", use_admin=True)
 
 
 @mcp.tool()
@@ -258,7 +262,7 @@ async def get_product_by_sku(sku: str) -> Dict[str, Any]:
     Get product details by SKU
     GET /V1/products/:sku
     """
-    return await make_request("GET", f"/products/{sku}")
+    return await make_request("GET", f"/products/{sku}", use_admin=True)
 
 
 @mcp.tool()
@@ -307,7 +311,7 @@ async def get_product_attributes() -> Dict[str, Any]:
     Get list of all product attributes
     GET /V1/products/attributes
     """
-    return await make_request("GET", "/products/attributes?searchCriteria[pageSize]=100")
+    return await make_request("GET", "/products/attributes?searchCriteria[pageSize]=100", use_admin=True)
 
 
 @mcp.tool()
@@ -316,7 +320,7 @@ async def get_product_types() -> Dict[str, Any]:
     Get list of available product types
     GET /V1/products/types
     """
-    return await make_request("GET", "/products/types")
+    return await make_request("GET", "/products/types", use_admin=True)
 
 
 @mcp.tool()
@@ -331,7 +335,7 @@ async def search_products(search_term: str, page_size: int = 20) -> Dict[str, An
         f"&searchCriteria[filter_groups][0][filters][0][condition_type]=like"
         f"&searchCriteria[pageSize]={page_size}"
     )
-    return await make_request("GET", f"/products{params}")
+    return await make_request("GET", f"/products{params}", use_admin=True)
 
 
 # ============================================================================
@@ -344,7 +348,7 @@ async def get_categories() -> Dict[str, Any]:
     Get category tree
     GET /V1/categories
     """
-    return await make_request("GET", "/categories")
+    return await make_request("GET", "/categories", use_admin=True)
 
 
 @mcp.tool()
@@ -353,7 +357,7 @@ async def get_category(category_id: int) -> Dict[str, Any]:
     Get category details by ID
     GET /V1/categories/:categoryId
     """
-    return await make_request("GET", f"/categories/{category_id}")
+    return await make_request("GET", f"/categories/{category_id}", use_admin=True)
 
 
 @mcp.tool()
@@ -383,7 +387,7 @@ async def get_category_products(category_id: int) -> Dict[str, Any]:
     Get products in a category
     GET /V1/categories/:categoryId/products
     """
-    return await make_request("GET", f"/categories/{category_id}/products")
+    return await make_request("GET", f"/categories/{category_id}/products", use_admin=True)
 
 
 # ============================================================================
@@ -717,7 +721,7 @@ async def get_customer_groups() -> Dict[str, Any]:
     Get list of customer groups
     GET /V1/customerGroups/search
     """
-    return await make_request("GET", "/customerGroups/search?searchCriteria[pageSize]=100")
+    return await make_request("GET", "/customerGroups/search?searchCriteria[pageSize]=100", use_admin=True)
 
 
 # ============================================================================
@@ -730,7 +734,7 @@ async def get_stock_status(sku: str) -> Dict[str, Any]:
     Get stock status for a product SKU
     GET /V1/stockStatuses/:productSku
     """
-    return await make_request("GET", f"/stockStatuses/{sku}")
+    return await make_request("GET", f"/stockStatuses/{sku}", use_admin=True)
 
 
 @mcp.tool()
@@ -739,7 +743,7 @@ async def check_product_salable(sku: str, stock_id: int = 1) -> Dict[str, Any]:
     Check if product is salable
     GET /V1/inventory/is-product-salable/:sku/:stockId
     """
-    return await make_request("GET", f"/inventory/is-product-salable/{sku}/{stock_id}")
+    return await make_request("GET", f"/inventory/is-product-salable/{sku}/{stock_id}", use_admin=True)
 
 
 @mcp.tool()
@@ -748,7 +752,7 @@ async def get_sources() -> Dict[str, Any]:
     Get list of inventory sources
     GET /V1/inventory/sources
     """
-    return await make_request("GET", "/inventory/sources")
+    return await make_request("GET", "/inventory/sources", use_admin=True)
 
 
 @mcp.tool()
@@ -757,7 +761,7 @@ async def get_stocks() -> Dict[str, Any]:
     Get list of inventory stocks
     GET /V1/inventory/stocks
     """
-    return await make_request("GET", "/inventory/stocks")
+    return await make_request("GET", "/inventory/stocks", use_admin=True)
 
 
 # ============================================================================
@@ -770,7 +774,7 @@ async def get_store_config() -> Dict[str, Any]:
     Get store configuration
     GET /V1/store/storeConfigs
     """
-    return await make_request("GET", "/store/storeConfigs")
+    return await make_request("GET", "/store/storeConfigs", use_admin=True)
 
 
 @mcp.tool()
@@ -779,7 +783,7 @@ async def get_websites() -> Dict[str, Any]:
     Get list of websites
     GET /V1/store/websites
     """
-    return await make_request("GET", "/store/websites")
+    return await make_request("GET", "/store/websites", use_admin=True)
 
 
 @mcp.tool()
@@ -788,7 +792,7 @@ async def get_store_views() -> Dict[str, Any]:
     Get list of store views
     GET /V1/store/storeViews
     """
-    return await make_request("GET", "/store/storeViews")
+    return await make_request("GET", "/store/storeViews", use_admin=True)
 
 
 @mcp.tool()
@@ -820,7 +824,7 @@ async def get_cms_pages(page_size: int = 20) -> Dict[str, Any]:
     GET /V1/cmsPage/search
     """
     params = f"?searchCriteria[pageSize]={page_size}"
-    return await make_request("GET", f"/cmsPage/search{params}")
+    return await make_request("GET", f"/cmsPage/search{params}", use_admin=True)
 
 
 @mcp.tool()
@@ -829,7 +833,7 @@ async def get_cms_page(page_id: int) -> Dict[str, Any]:
     Get CMS page by ID
     GET /V1/cmsPage/:id
     """
-    return await make_request("GET", f"/cmsPage/{page_id}")
+    return await make_request("GET", f"/cmsPage/{page_id}", use_admin=True)
 
 
 @mcp.tool()
@@ -839,7 +843,7 @@ async def get_cms_blocks(page_size: int = 20) -> Dict[str, Any]:
     GET /V1/cmsBlock/search
     """
     params = f"?searchCriteria[pageSize]={page_size}"
-    return await make_request("GET", f"/cmsBlock/search{params}")
+    return await make_request("GET", f"/cmsBlock/search{params}", use_admin=True)
 
 
 # ============================================================================
@@ -852,7 +856,7 @@ async def get_tax_classes() -> Dict[str, Any]:
     Get list of tax classes
     GET /V1/taxClasses/search
     """
-    return await make_request("GET", "/taxClasses/search?searchCriteria[pageSize]=100")
+    return await make_request("GET", "/taxClasses/search?searchCriteria[pageSize]=100", use_admin=True)
 
 
 @mcp.tool()
@@ -861,7 +865,7 @@ async def get_tax_rates() -> Dict[str, Any]:
     Get list of tax rates
     GET /V1/taxRates/search
     """
-    return await make_request("GET", "/taxRates/search?searchCriteria[pageSize]=100")
+    return await make_request("GET", "/taxRates/search?searchCriteria[pageSize]=100", use_admin=True)
 
 
 @mcp.tool()
@@ -870,7 +874,7 @@ async def get_tax_rules() -> Dict[str, Any]:
     Get list of tax rules
     GET /V1/taxRules/search
     """
-    return await make_request("GET", "/taxRules/search?searchCriteria[pageSize]=100")
+    return await make_request("GET", "/taxRules/search?searchCriteria[pageSize]=100", use_admin=True)
 
 
 # ============================================================================
