@@ -1,6 +1,9 @@
 # Ignore all directories named 'merged' and their contents
 **/merged/
 
+# Images
+websites/images/*
+
 # Python cache files
 __pycache__/
 *.py[cod]
